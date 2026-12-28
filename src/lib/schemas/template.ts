@@ -12,7 +12,7 @@ import {
   nameSchema,
   nonEmptyStringSchema,
 } from "./common.ts";
-import { duplicateSignerEmailMessage } from "./signer.ts";
+import { duplicateSignerEmailMessage, signerIdentityKey } from "./signer.ts";
 
 export const MAX_TEMPLATE_ROLE_NAME_LENGTH = 60;
 
@@ -79,6 +79,13 @@ export const saveTemplateSchema = z.object({
     .min(1)
     .max(MAX_SIGNERS_CEILING)
     .optional(),
+  // Whether people on the sender's teams may use it. Private when left out.
+  sharedWithTeams: z.boolean().optional(),
+});
+
+/** Sharing a template with the owner's teams, or no longer. */
+export const templateSharingSchema = z.object({
+  sharedWithTeams: z.boolean(),
 });
 
 /** Starting an envelope from a template: who fills each role, in order. */
@@ -97,12 +104,13 @@ export const useTemplateSchema = z.object({
     .min(1)
     .max(MAX_SIGNERS_CEILING)
     .superRefine((signers, ctx) => {
-      const emails = new Set<string>();
+      // Two people may share an address when their names differ.
+      const people = new Set<string>();
 
       for (const [index, signer] of signers.entries()) {
-        const email = signer.email.toLowerCase();
+        const person = signerIdentityKey(signer);
 
-        if (emails.has(email)) {
+        if (people.has(person)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: duplicateSignerEmailMessage,
@@ -110,10 +118,13 @@ export const useTemplateSchema = z.object({
           });
         }
 
-        emails.add(email);
+        people.add(person);
       }
     }),
   title: envelopeTitleSchema,
+  // The roles' ids in the order the form showed them, so a reorder made
+  // in the meantime is refused rather than giving people the wrong fields.
+  roleIds: z.array(idSchema).max(MAX_SIGNERS_CEILING).optional(),
 });
 
 export type TemplateRole = z.infer<typeof templateRoleSchema>;

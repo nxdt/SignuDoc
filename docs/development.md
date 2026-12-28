@@ -50,6 +50,12 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The first time you open the app it takes you to `/setup`, where you name the organization, give a support address and create the administrator. [Set the site up](self-hosting.md#set-the-site-up), in the self-hosting guide, explains each choice.
 
+### If the dev server stalls on a slow drive
+
+If `npm run dev` reports `Ready` but repeatedly stalls at `Compiling ...` on a slow or removable drive, try running the checkout from a fast local disk. Keep `.next` as a regular directory in the checkout. Moving only `.next` to another drive with a symlink can cause module resolution or compilation failures. The Next.js [`distDir` setting](https://nextjs.org/docs/app/api-reference/config/next-config-js/distDir) requires a dedicated directory inside the application or workspace.
+
+If restarting the dev server does not help, stop it and remove the generated `.next/dev` directory. Then run `npm run dev` again to rebuild the [development cache](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackFileSystemCache#options).
+
 ## Built with
 
 - Next.js App Router
@@ -73,7 +79,7 @@ The first time you open the app it takes you to `/setup`, where you name the org
 
 People added to receive a copy do not sign. They are sent the finished document and its certificate at step 7 and nothing before it.
 
-A document you send often can be kept as a template: open any envelope, sent or not, and choose Save as template. The template keeps the document, the fields and the signing order, and no one's name or email address. Using it asks who signs this time and opens a draft at step 4. Send to many takes a CSV of names and addresses and sends one envelope per row, so the same form can go out to many people without repeating those steps.
+A document you send often can be kept as a template: under Templates, choose New template, upload the PDF, name who signs by role and place the fields; or open any envelope, sent or not, and choose Save as template. The template keeps the document, the fields and the signing order, and no one's name or email address. One set up from a PDF is saved at each step, and is listed as not ready until every signer has a Signature field. Using it asks who signs this time and opens a draft at step 4. Send to many takes a CSV of names and addresses and sends one envelope per row, so the same form can go out to many people without repeating those steps.
 
 ## Storage
 

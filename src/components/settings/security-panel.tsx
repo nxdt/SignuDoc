@@ -52,6 +52,9 @@ const EVENT_LABELS: Record<SystemAuditEvent["event"], string> = {
   team_deleted: "Team deleted",
   team_member_added: "Added to a team",
   team_member_removed: "Removed from a team",
+  template_sharing_changed: "Template sharing changed",
+  shared_template_used: "A teammate's template used",
+  shared_template_deleted: "Someone else's template deleted",
   team_updated: "Team changed",
   two_factor_backup_codes_regenerated: "New backup codes made",
   two_factor_disabled: "Two-step sign-in turned off",
@@ -153,6 +156,27 @@ function describeEvent(event: SystemAuditEvent): string {
       ]
         .filter(Boolean)
         .join(": ");
+    case "template_sharing_changed":
+    case "shared_template_used":
+    case "shared_template_deleted":
+      return [
+        typeof metadata.templateName === "string"
+          ? `"${metadata.templateName}"`
+          : null,
+        metadata.shared === true
+          ? "shared with teams"
+          : metadata.shared === false
+            ? "private"
+            : null,
+        typeof metadata.ownerEmail === "string"
+          ? `saved by ${metadata.ownerEmail}`
+          : null,
+        typeof metadata.count === "number"
+          ? `${String(metadata.count)} drafts`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
     case "envelope_deleted":
       return [
         typeof metadata.title === "string" ? `"${metadata.title}"` : null,
@@ -346,10 +370,11 @@ export function SecurityPanel({
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
           Two-step sign-in asks for a code from an authenticator app (such as
           1Password, Google Authenticator or Microsoft Authenticator) after the
-          password. When you require it, anyone who has not set it up is asked
-          to do so the next time they open the app, and can do nothing else
-          until they have. Ten wrong passwords for one email address stop
-          sign-in for it for 15 minutes either way.
+          password. When you require it, anyone with a password who has not set
+          it up is asked to do so the next time they open the app, and can do
+          nothing else until they have. Accounts that only use single sign-on
+          are managed by their identity provider instead. Ten wrong passwords
+          for one email address stop sign-in for it for 15 minutes either way.
         </p>
       </div>
 

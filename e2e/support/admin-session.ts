@@ -2,15 +2,32 @@ import { expect, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { e2eDatabaseUrl } from "../../playwright.config";
-import { startSendLimitAfresh } from "./send-limit";
+import { startDraftLimitAfresh, startSendLimitAfresh } from "./send-limit";
 import { startSignInWindowAfresh } from "./sign-in-limit";
 
 // The password every account in signing-flow.spec.ts is made with.
 export const E2E_PASSWORD = "correct horse battery staple 42";
 
+// The ampersand is on purpose: the name goes into HTML emails and page titles.
+export const ORGANIZATION_NAME = "Harbour & Finch Legal";
+export const supportEmail = "help@example.com";
+
+export function watchForContentSecurityPolicyViolations(
+  page: Page,
+  sink: string[],
+) {
+  page.on("console", (message) => {
+    const text = message.text();
+
+    if (/content security policy/i.test(text)) {
+      sink.push(text);
+    }
+  });
+}
+
 /**
- * Signs in as the administrator that the first test in signing-flow.spec.ts
- * sets up. The last test there turns on two-step sign-in for them, so it is
+ * Signs in as the administrator created by admin.setup.ts.
+ * The signing flow turns on two-step sign-in for them, so it is
  * turned off again first: these tests are about other things, and a
  * password is enough for them.
  */
@@ -41,6 +58,7 @@ export async function signInAsAdministrator(page: Page): Promise<string> {
     // four sign-ins into Better Auth's ten-second window.
     await startSignInWindowAfresh(database);
     await startSendLimitAfresh(database, admin.rows[0]?.id ?? "");
+    await startDraftLimitAfresh(database, admin.rows[0]?.id ?? "");
   } finally {
     await database.end();
   }
